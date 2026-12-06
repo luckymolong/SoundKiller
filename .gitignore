@@ -1,0 +1,16 @@
+# Gradle / Android
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+# 发布产物走 GitHub Release 资产，不进 git
+dist/

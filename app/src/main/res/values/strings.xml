@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">静音者</string>
+    <string name="accessibility_desc">用于拦截音量键、阻止系统把音量重新调大。本服务不读取屏幕内容、不收集任何数据。</string>
+    <string name="accessibility_label">静音者 · 音量键拦截</string>
+</resources>
