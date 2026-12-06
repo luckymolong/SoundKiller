@@ -52,6 +52,7 @@ SoundKiller/
 │  │     ├─ SettingsGuard.java          # 系统声音/触感设置键 + 快照/恢复
 │  │     ├─ RootOps.java                # 全部 root 命令（授权/设置/震动/audioserver/看门狗/诊断）
 │  │     ├─ Recovery.java               # 一键恢复原状
+│  │     ├─ ShizukuBridge.java       # Shizuku 免电脑授权
 │  │     ├─ Su.java / Prefs.java / Logs.java
 │  │ └─ res/{values,drawable,xml}
 ├─ scripts/                             # PC 端 ADB 一键授权脚本（PS1 + Bash）+ 用法
@@ -96,7 +97,14 @@ bash ./build.sh
 2. 打开 App → **Root 一键部署**（自动授权 WRITE_SETTINGS / 勿扰 / 无障碍 / 通知 / 电池白名单）。
 3. 打开 **总开关**；模式选 **严格**（要彻底静音再选 **核弹**）。
 
-### 5.2 无线 ADB（无 Root 也能拿到关键权限，推荐 Android 11+）
+### 5.1.1 Shizuku（免电脑，推荐）
+
+在手机上安装并启动 [Shizuku](https://shizuku.rikka.app/download/)：Android 11+ 用「无线调试启动」（无需电脑），已 Root 设备用「root 启动」。
+然后打开本 App 点 **【Shizuku 一键授权（免电脑）】** → 在 Shizuku 弹窗点允许即可完成全部授权（等价 ADB 脚本，详见 [docs/SHIZUKU.md](docs/SHIZUKU.md)）。
+
+> Shizuku 是 shell 权限：标准模式完全够用；**震动硬杀 / 核弹 / 看门狗仍需 Root 一键部署**。
+
+### 5.2 无线 ADB（备选，PC 端）（无 Root 也能拿到关键权限，推荐 Android 11+）
 
 手机与电脑连**同一个 Wi-Fi**，全程不用数据线。
 
@@ -176,7 +184,7 @@ App 内 **手动授予必要权限**：写入系统设置 → 勿扰访问 → �
 - 源码：`app/src/main/**`
 - 构建脚本：`build.ps1` / `build.sh` / Gradle Wrapper
 - 一键授权脚本：`scripts/provision-adb.ps1` / `scripts/provision-adb.sh`（**无线 ADB 优先**：mDNS → `adb pair` → `adb connect` → 8 步授权；含 mock 测试 `scripts/tests/`）
-- 文档：[docs/SPEC.md](docs/SPEC.md)（实现规范）、[docs/INSTALL.md](docs/INSTALL.md)（安装/恢复）、[docs/VERIFICATION.md](docs/VERIFICATION.md)（构建与验证记录）、[docs/RESEARCH.md](docs/RESEARCH.md)（技术调研与出处）、[docs/REVIEW.md](docs/REVIEW.md)（独立评审）、[scripts/README.md](scripts/README.md)
+- 文档：[docs/SPEC.md](docs/SPEC.md)（实现规范）、[docs/INSTALL.md](docs/INSTALL.md)（安装/恢复）、[docs/VERIFICATION.md](docs/VERIFICATION.md)（构建与验证记录）、[docs/SHIZUKU.md](docs/SHIZUKU.md)（Shizuku 免电脑授权）、[docs/RESEARCH.md](docs/RESEARCH.md)（技术调研与出处）、[docs/REVIEW.md](docs/REVIEW.md)（独立评审）、[scripts/README.md](scripts/README.md)
 - 签名：`keystore/soundkiller.jks`（store/key 口令均为 `soundkiller`，别名 `soundkiller`；仅供本项目调试/侧载，勿用于正式上架）
 
 ## 10. 开发与排障

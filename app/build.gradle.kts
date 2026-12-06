@@ -45,3 +45,10 @@ android {
         checkReleaseBuilds = false
     }
 }
+
+// Shizuku：把授权动作交给设备上的 Shizuku（等价无线 ADB，无需电脑）
+dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("androidx.annotation:annotation:1.9.1")
+}

@@ -18,7 +18,9 @@
 | 按键拦截无障碍 | `com.soundkiller.core.KeyFilterService` | 拦截音量键（VOLUME_UP/DOWN/MUTE），立即重新归零 |
 | 快捷开关 | `com.soundkiller.core.EnforcerTile` | 通知栏磁贴一键开关 |
 | 开机自启 | `com.soundkiller.core.BootReceiver` | BOOT_COMPLETED / 应用升级后恢复 |
-| 核心工具 | `core.Su` `core.RootOps` `core.VolumeGuard` `core.RingerGuard` `core.SettingsGuard` `core.Prefs` `core.Logs` | 见文件注释 |
+| 核心工具 | `core.Su` `core.RootOps` `core.VolumeGuard` `core.RingerGuard` `core.SettingsGuard` `core.Prefs` `core.Logs` `core.ShizukuBridge` | 见文件注释；ShizukuBridge 提供免电脑 shell 授权 |
+
+Shizuku 路径：以 `dev.rikka.shizuku:api/provider:13.1.5` 接入，Manifest 注册 `ShizukuProvider`；`ShizukuBridge` 通过反射调用 `newProcess` 执行与 ADB 脚本相同的授权命令（shell uid 2000，非 root，不能硬杀震动/HAL/audioserver）。详见 [SHIZUKU.md](SHIZUKU.md)。
 
 ## 3. 三档模式
 - **标准**（无 Root 也可用）：`AudioManager` 全部音频流归零并 MUTE；铃声静音；勿扰“无中断”；系统触感/触摸音/充电音/DTMF 等设置键清零（有 WRITE_SETTINGS 时）；音量键拦截。

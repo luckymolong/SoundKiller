@@ -82,6 +82,19 @@
 
 手动方式不会写震动节点、也不会装看门狗，严格/核弹模式的完整效果仍需 App 一键部署。
 
+### 2.1.1 Shizuku 授权（免电脑，推荐）
+
+适用：不想用电脑，手机装了 Shizuku（Android 11+ 用无线调试启动，已 Root 用 root 启动）。
+
+1. 安装 [Shizuku](https://shizuku.rikka.app/download/)。
+2. 启动 Shizuku：设置 → 开发者选项 → 无线调试 → 在 Shizuku 内「通过无线调试启动」；已 Root 设备也可「通过 root 启动」。
+3. 打开静音者，状态面板确认「Shizuku：✅ 已授权（uid=2000）」。
+4. 点【Shizuku 一键授权（免电脑）】；如弹授权请求，在 Shizuku 里允许，App 会自动执行全部授权命令。
+5. 授权完成后在 App 内打开总开关即可（标准模式）。
+
+> Shizuku 只有 shell 权限：震动 HAL 硬杀 / 看门狗 / audioserver 核弹仍需 Root 一键部署（见 2.1）。
+> 完整说明：[docs/SHIZUKU.md](SHIZUKU.md)。
+
 ### 2.2 无线 ADB 授权（PC 端一键，无 Root 也可用；Android 11+ 推荐）
 
 适用：手机与 PC 连同一个 Wi-Fi，不想插线。只完成授权，不做 Root 才有的硬杀。

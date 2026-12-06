@@ -41,6 +41,13 @@ PC 端授权脚本从「USB 优先」改为「无线 ADB 优先」，并同步�
 - PowerShell：同样 A/B RC=0、C/D RC=5；B 的配对与连接步骤输出正确。
 - 细节与命令见 [scripts/README.md](../scripts/README.md) 第 9 节；mock 脚本在 `scripts/tests/`。
 
+## 0.2 增量：Shizuku 免电脑授权
+
+- 新增依赖 `dev.rikka.shizuku:api/provider:13.1.5` + `androidx.annotation:annotation:1.9.1`；Manifest 注册 `rikka.shizuku.ShizukuProvider`（`com.soundkiller.shizuku`），`moe.shizuku.manager.permission.API_V23` 已合并入 APK。
+- `core/ShizukuBridge.java`：权限申请 + 反射调用 `newProcess` 执行 shell 命令（等价 adb shell），批量完成与 PC 脚本相同的 8 步授权；`MainActivity` 新增【Shizuku 一键授权（免电脑）】按钮与状态显示。
+- 构建：`BUILD SUCCESSFUL`（debug/release），`apksigner verify` 通过，签名指纹未变；ShizukuProvider 已在 APK Manifest 中确认。
+- 未做真机验证（本机无设备）：需实机确认 Shizuku 启动/授权弹窗/`newProcess` 执行。
+
 ## 1. 构建环境（本机实测）
 
 | 项 | 值 |
@@ -66,8 +73,8 @@ JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-17.0.21.9-hotspot" \
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `dist/SoundKiller-v1.0.0-release.apk` | 681,866 B | `1d400d677e3f304a3f0e28971b6404ca12298d412910d8538d06271ffe15b516` |
-| `dist/SoundKiller-v1.0.0-debug.apk` | 937,487 B | `fd2704bdc39850d0f473f06b10a76770320aa027ef48e8dca933a3814b33188f` |
+| `dist/SoundKiller-v1.0.0-release.apk` | 713,279 B | `184741c0c52a3d02034ba76651e281811bb45d3e23e2336ac26ca64781bd4ed5` |
+| `dist/SoundKiller-v1.0.0-debug.apk` | 941,819 B | `e8b290b51bd026174fed91978e2f70bfaaae4a3e87b84ce8c4685ec8b1f16ee9` |
 
 `dist/SHA256SUMS.txt` 同步生成；原始输出在 `app/build/outputs/apk/`。
 

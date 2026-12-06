@@ -39,7 +39,10 @@ import com.soundkiller.core.Recovery;
 import com.soundkiller.core.RingerGuard;
 import com.soundkiller.core.RootOps;
 import com.soundkiller.core.SettingsGuard;
+import com.soundkiller.core.ShizukuBridge;
 import com.soundkiller.core.Su;
+
+import rikka.shizuku.Shizuku;
 import com.soundkiller.core.VolumeGuard;
 
 import java.util.concurrent.ExecutorService;
@@ -77,6 +80,20 @@ public class MainActivity extends Activity {
 
     private final Logs.Listener logListener = line -> ui.post(() -> appendLog(line));
 
+    private volatile boolean shizukuKnown = false;
+    private final Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
+            (requestCode, grantResult) -> {
+                    if (requestCode != ShizukuBridge.REQUEST_CODE) return;
+                    shizukuKnown = true;
+                    if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                        toast("Shizuku 授权成功，正在执行授权…");
+                        try { io.execute(MainActivity.this::runShizukuProvision); } catch (Throwable ignored) {}
+                    } else {
+                        Logs.add("Shizuku 授权被拒绝");
+                        toast("Shizuku 授权被拒绝");
+                    }
+                };
+
     private final Runnable statusTicker = new Runnable() {
         @Override public void run() {
             refreshStatus();
@@ -88,6 +105,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = Prefs.get(this);
         setContentView(buildUi());
+        ShizukuBridge.addPermissionListener(shizukuPermissionListener);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         Logs.add("界面已打开");
@@ -118,6 +136,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        ShizukuBridge.removePermissionListener(shizukuPermissionListener);
         super.onDestroy();
         io.shutdownNow();
     }
@@ -236,6 +255,7 @@ public class MainActivity extends Activity {
         LinearLayout actCard = card("操作");
         actCard.addView(button("Root 一键部署（授权 + 硬杀 + 看门狗）", true, v -> onDeploy()), buttonLp());
         actCard.addView(button("手动授予必要权限", false, v -> onPermissions()), buttonLp());
+        actCard.addView(button("Shizuku 一键授权（免电脑）", true, v -> onShizuku()), buttonLp());
         actCard.addView(button("无线 ADB 授权命令 / 配对步骤", false, v -> onAdb()), buttonLp());
         actCard.addView(button("系统诊断（输出到日志）", false, v -> onDiagnose()), buttonLp());
         actCard.addView(button("恢复所有声音（关闭守护）", false, v -> onRestore()), buttonLp());
@@ -408,6 +428,11 @@ public class MainActivity extends Activity {
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         sb.append("电池白名单：").append(pm != null && pm.isIgnoringBatteryOptimizations(getPackageName()) ? "✅" : "❌").append('\n');
         sb.append("前台守护服务：").append(EnforcerService.isRunning() ? "✅ 运行中" : "⏹ 未运行").append('\n');
+        try {
+            sb.append("Shizuku：").append(ShizukuBridge.available()
+                    ? (ShizukuBridge.authorized() ? "✅ 已授权（uid=" + ShizukuBridge.uid() + "）" : "⚠ 已启动未授权")
+                    : "❌ 未启动（请在 Shizuku 中用无线调试启动）").append('\n');
+        } catch (Throwable ignored) {}
         sb.append("当前模式：").append(modeName(prefs.effectiveMode(root)));
         if (!root && prefs.mode() != Prefs.MODE_STANDARD) sb.append("（无 Root 自动降级）");
         sb.append('\n');
@@ -521,6 +546,45 @@ public class MainActivity extends Activity {
                     .setOnCancelListener(d -> rollbackMasterSwitch())
                     .show();
         }
+    }
+
+    private void onShizuku() {
+        try {
+            if (!ShizukuBridge.available()) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Shizuku 未启动")
+                        .setMessage("请先安装并启动 Shizuku：打开 Shizuku →「无线调试启动」→ 同意配对（Android 11+ 全程无需电脑；已 Root 设备也可在 Shizuku 内用 root 启动）。启动完成后回到本应用，再点【Shizuku 一键授权】。")
+                        .setPositiveButton("打开 Shizuku", (d, w) -> {
+                            try {
+                                Intent i = getPackageManager().getLaunchIntentForPackage("dev.rikka.shizuku");
+                                if (i != null) startActivity(i);
+                            } catch (Throwable ignored) {}
+                        })
+                        .setNegativeButton("关闭", null)
+                        .show();
+                return;
+            }
+            if (ShizukuBridge.authorized()) {
+                toast("正在通过 Shizuku 授权…");
+                try { io.execute(this::runShizukuProvision); } catch (Throwable ignored) {}
+            } else {
+                shizukuKnown = true;
+                ShizukuBridge.requestPermission(ShizukuBridge.REQUEST_CODE);
+                toast("请在 Shizuku 弹窗中允许授权");
+            }
+        } catch (Throwable t) {
+            toast("Shizuku 操作失败: " + t);
+        }
+    }
+
+    private void runShizukuProvision() {
+        ShizukuBridge.Result r = ShizukuBridge.provision(this);
+        Logs.add("Shizuku 一键授权" + (r.ok() ? "成功" : "失败"));
+        if (!r.ok()) Logs.add("Shizuku 输出：\n" + r.trim());
+        ui.post(() -> {
+            refreshStatus();
+            toast(r.ok() ? "Shizuku 授权完成" : "Shizuku 授权失败，请查看日志");
+        });
     }
 
     private void onDeploy() {
@@ -649,6 +713,9 @@ public class MainActivity extends Activity {
         sb.append("无障碍: ").append(isAccessibilityEnabled()).append('\n');
         sb.append("电池白名单: ").append(pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())).append('\n');
         sb.append("服务运行: ").append(EnforcerService.isRunning()).append('\n');
+        sb.append("Shizuku: ").append(ShizukuBridge.available()
+                ? (ShizukuBridge.authorized() ? "已授权 uid=" + ShizukuBridge.uid() : "未授权")
+                : "未启动").append('\n');
         sb.append("按键拦截服务: ").append(KeyFilterService.isConnected()).append('\n');
         if (am != null) {
             sb.append("音量 music=").append(am.getStreamVolume(AudioManager.STREAM_MUSIC))
