@@ -63,4 +63,10 @@ public final class VolumeStreams {
         if (am == null) return 15;
         try { return am.getStreamMaxVolume(id); } catch (Throwable t) { return 15; }
     }
+
+    /** 安全读取当前音量：非法/隐藏流（FM/厂商扩展流）会抛 IllegalArgumentException，这里兜底为 0。 */
+    public static int volumeOf(AudioManager am, int id) {
+        if (am == null) return 0;
+        try { return am.getStreamVolume(id); } catch (Throwable t) { return 0; }
+    }
 }

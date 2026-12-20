@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
     private void addVolumeRow(final Activity ctx, LinearLayout parent, final VolumeStreams.Stream stream) {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         int max = VolumeStreams.maxOf(am, stream.id);
-        int cur = am != null ? am.getStreamVolume(stream.id) : 0;
+        int cur = VolumeStreams.volumeOf(am, stream.id);
         Integer target = VolumeController.targets(prefs).get(stream.id);
         int value = target != null ? Math.min(target, max) : cur;
 
