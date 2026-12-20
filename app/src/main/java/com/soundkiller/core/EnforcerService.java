@@ -98,7 +98,15 @@ public class EnforcerService extends Service {
 
     private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            if (am != null) VolumeGuard.enforce(am);
+            // 恢复流程期间不压制，否则会把刚恢复的音量又压回 0
+            if (!isActive() || Recovery.isRestoring()) return;
+            if (prefs.customVolumeEnabled()) {
+                // 自定义音量模式：立即把被改动的流锁回用户设定值，绝不能走全静音
+                VolumeController.enforce(EnforcerService.this, prefs);
+            } else if (am != null) {
+                // 全静音模式：把被调大的流压回 0
+                VolumeGuard.enforce(am);
+            }
         }
     };
 
@@ -225,6 +233,9 @@ public class EnforcerService extends Service {
         try {
             if (!isActive() || Recovery.isRestoring()) return;
             if (!Su.hasRoot()) return;
+            // 自定义音量模式：root 加固（settings 写零/震动硬杀/看门狗/停 audioserver）全属于
+            // 全静音语义，执行会破坏用户设定的目标音量，这里整体跳过。
+            if (prefs.customVolumeEnabled()) return;
             RootOps.reapply(this, prefs);
             lastRootApply = System.currentTimeMillis();
         } catch (Throwable t) {
@@ -312,6 +323,9 @@ public class EnforcerService extends Service {
         try {
             if (!isActive() || Recovery.isRestoring()) return;
             if (!Su.hasRoot()) return;
+            // 自定义音量模式：root 加固全部属于全静音语义（settings 写零/停 audioserver/
+            // 停振动/看门狗），执行会破坏用户目标音量；锁音量由 VolumeController 负责。
+            if (prefs.customVolumeEnabled()) return;
             int mode = prefs.effectiveMode(true);
             long now = System.currentTimeMillis();
             if (mode >= Prefs.MODE_STRICT && now - lastRootApply > 15000) {

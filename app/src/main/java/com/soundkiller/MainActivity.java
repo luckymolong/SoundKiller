@@ -261,6 +261,11 @@ public class MainActivity extends Activity {
             prefs.setCustomVolumeEnabled(c);
             if (c) {
                 prefs.setEnabled(false);
+                // 清理全静音遗留的 root 痕迹（停掉的 audioserver/看门狗/振动节点等），
+                // 否则切过来后根本出不了声、音量还会被继续压制。
+                try {
+                    io.execute(() -> RootOps.cleanupSilenceForCustomVolume(getApplicationContext(), prefs));
+                } catch (Throwable ignored) {}
                 EnforcerService.start(this);
             } else {
                 EnforcerService.stop(this);

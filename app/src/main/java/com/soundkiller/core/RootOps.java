@@ -615,6 +615,30 @@ public final class RootOps {
         Su.exec("rm -f " + TMP + "_restore.sh");
     }
 
+    // ------------------------------------------------------------- 模式切换清理
+
+    /**
+     * 从全静音切到自定义音量时，清掉全静音遗留的 root 痕迹，否则会导致自定义音量出不了声
+     * 或被继续压制：恢复 audioserver / 清核弹标记 / 停看门狗 / 恢复振动节点与 appops / 摘无障碍。
+     * 注意：不恢复音量与 settings 的 volume_* 值——那由 VolumeController 按用户目标接管。
+     */
+    public static void cleanupSilenceForCustomVolume(Context c, Prefs p) {
+        if (!Su.hasRoot()) return;
+        try {
+            setExtremeFlag(false);
+            // 看门狗会反复 stop audioserver / 写振动节点，必须先停掉
+            stopWatchdog();
+            ensureAudioServerRunning();
+            restoreVibrator();
+            restoreVibrateAppOps();
+            removeOwnAccessibility();
+            p.setSnapBt(Prefs.UNSET);
+            Logs.add("已清理全静音残留（audioserver/看门狗/振动/无障碍），切换到自定义音量");
+        } catch (Throwable t) {
+            Logs.add("切换清理失败: " + t);
+        }
+    }
+
     // ------------------------------------------------------------- 综合
 
     public static void reapply(Context c, Prefs p) {
