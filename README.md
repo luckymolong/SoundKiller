@@ -52,6 +52,7 @@ SoundKiller/
 │  │     ├─ SettingsGuard.java          # 系统声音/触感设置键 + 快照/恢复
 │  │     ├─ RootOps.java                # 全部 root 命令（授权/设置/震动/audioserver/看门狗/诊断）
 │  │     ├─ Recovery.java               # 一键恢复原状
+│  │     ├─ VolumeStreams.java / VolumeController.java  # 全音量流定义与调节
 │  │     ├─ ShizukuBridge.java       # Shizuku 免电脑授权
 │  │     ├─ Su.java / Prefs.java / Logs.java
 │  │ └─ res/{values,drawable,xml}
@@ -87,6 +88,10 @@ bash ./build.sh
 
 > 工程路径含中文时已通过 `android.overridePathCheck=true` 支持；若你移动了工程目录，请把 `local.properties` 里的 `sdk.dir` 改成自己的 Android SDK 路径。
 > `gradle.properties` 里固定了本机的 `org.gradle.java.home`；换机器时改成你的 JDK 17 路径（或删掉该行并用 `JAVA_HOME` 指向 JDK 17）。
+
+## 5. 新功能：自定义音量（v1.0.2）
+
+除了全静音，还可以**逐个调节并锁定 Android 所有音频流**（媒体/系统/铃声/闹钟/通知/通话/蓝牙SCO/DTMF/TTS/无障碍/AI助手/小爱同学/隐藏流）。在「自定义音量」卡片打开锁定并拖动滑块即可。详见 [docs/VOLUME.md](docs/VOLUME.md)。
 
 ## 5. 安装 + 授权（三种任选其一）
 
@@ -184,7 +189,7 @@ App 内 **手动授予必要权限**：写入系统设置 → 勿扰访问 → �
 - 源码：`app/src/main/**`
 - 构建脚本：`build.ps1` / `build.sh` / Gradle Wrapper
 - 一键授权脚本：`scripts/provision-adb.ps1` / `scripts/provision-adb.sh`（**无线 ADB 优先**：mDNS → `adb pair` → `adb connect` → 8 步授权；含 mock 测试 `scripts/tests/`）
-- 文档：[docs/SPEC.md](docs/SPEC.md)（实现规范）、[docs/INSTALL.md](docs/INSTALL.md)（安装/恢复）、[docs/VERIFICATION.md](docs/VERIFICATION.md)（构建与验证记录）、[docs/SHIZUKU.md](docs/SHIZUKU.md)（Shizuku 免电脑授权）、[docs/RESEARCH.md](docs/RESEARCH.md)（技术调研与出处）、[docs/REVIEW.md](docs/REVIEW.md)（独立评审）、[scripts/README.md](scripts/README.md)
+- 文档：[docs/SPEC.md](docs/SPEC.md)（实现规范）、[docs/INSTALL.md](docs/INSTALL.md)（安装/恢复）、[docs/VERIFICATION.md](docs/VERIFICATION.md)（构建与验证记录）、[docs/VOLUME.md](docs/VOLUME.md)（自定义音量）、[docs/SHIZUKU.md](docs/SHIZUKU.md)（Shizuku 免电脑授权）、[docs/RESEARCH.md](docs/RESEARCH.md)（技术调研与出处）、[docs/REVIEW.md](docs/REVIEW.md)（独立评审）、[scripts/README.md](scripts/README.md)
 - 签名：`keystore/soundkiller.jks`（store/key 口令均为 `soundkiller`，别名 `soundkiller`；仅供本项目调试/侧载，勿用于正式上架）
 
 ## 10. 开发与排障

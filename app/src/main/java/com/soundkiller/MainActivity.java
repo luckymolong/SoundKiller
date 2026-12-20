@@ -35,6 +35,8 @@ import com.soundkiller.core.EnforcerService;
 import com.soundkiller.core.KeyFilterService;
 import com.soundkiller.core.Logs;
 import com.soundkiller.core.Prefs;
+import com.soundkiller.core.VolumeController;
+import com.soundkiller.core.VolumeStreams;
 import com.soundkiller.core.Recovery;
 import com.soundkiller.core.RingerGuard;
 import com.soundkiller.core.RootOps;
@@ -252,6 +254,23 @@ public class MainActivity extends Activity {
         });
         root.addView(optCard, cardLp());
 
+        LinearLayout volCard = card("自定义音量（全部音频流）");
+        Switch swCustom = switchRow(volCard, "启用自定义音量锁定", "开启后守护服务会把各流音量保持在你设定的值，而不是全静音", prefs.customVolumeEnabled(), (b, c) -> {
+            if (updatingUi) return;
+            prefs.setCustomVolumeEnabled(c);
+            if (c) {
+                prefs.setEnabled(false);
+                EnforcerService.start(this);
+            } else {
+                EnforcerService.stop(this);
+            }
+            toast(c ? "自定义音量已启用：请调节下方滑块" : "已关闭自定义音量");
+        });
+        for (final VolumeStreams.Stream s : VolumeStreams.ALL) {
+            addVolumeRow(this, volCard, s);
+        }
+        root.addView(volCard, cardLp());
+
         LinearLayout actCard = card("操作");
         actCard.addView(button("Root 一键部署（授权 + 硬杀 + 看门狗）", true, v -> onDeploy()), buttonLp());
         actCard.addView(button("手动授予必要权限", false, v -> onPermissions()), buttonLp());
@@ -390,6 +409,38 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ 状态刷新
 
+    private void addVolumeRow(final Activity ctx, LinearLayout parent, final VolumeStreams.Stream stream) {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        int max = VolumeStreams.maxOf(am, stream.id);
+        int cur = am != null ? am.getStreamVolume(stream.id) : 0;
+        Integer target = VolumeController.targets(prefs).get(stream.id);
+        int value = target != null ? Math.min(target, max) : cur;
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(8), 0, dp(4));
+        TextView label = text(stream.label + (stream.canControl ? "" : "（部分机型不可用）"), 13, TEXT, false);
+        row.addView(label);
+        android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(max);
+        sb.setProgress(value);
+        final TextView val = text("当前 " + value + " / " + max, 11, MUTED, false);
+        row.addView(val);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) val.setText("设为 " + progress + " / " + seekBar.getMax());
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+                int v = seekBar.getProgress();
+                VolumeController.setTarget(ctx, stream.id, v);
+                val.setText("已锁定 " + v + " / " + seekBar.getMax());
+                toast(stream.label + " → " + v);
+            }
+        });
+        parent.addView(row);
+    }
+
     private void syncUi() {
         updatingUi = true;
         if (master != null) master.setChecked(prefs.enabled());
@@ -433,7 +484,7 @@ public class MainActivity extends Activity {
                     ? (ShizukuBridge.authorized() ? "✅ 已授权（uid=" + ShizukuBridge.uid() + "）" : "⚠ 已启动未授权")
                     : "❌ 未启动（请在 Shizuku 中用无线调试启动）").append('\n');
         } catch (Throwable ignored) {}
-        sb.append("当前模式：").append(modeName(prefs.effectiveMode(root)));
+        sb.append("当前模式：").append(prefs.customVolumeEnabled() ? "自定义音量" : modeName(prefs.effectiveMode(root)));
         if (!root && prefs.mode() != Prefs.MODE_STANDARD) sb.append("（无 Root 自动降级）");
         sb.append('\n');
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);

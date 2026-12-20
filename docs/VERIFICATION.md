@@ -48,6 +48,13 @@ PC 端授权脚本从「USB 优先」改为「无线 ADB 优先」，并同步�
 - 构建：`BUILD SUCCESSFUL`（debug/release），`apksigner verify` 通过，签名指纹未变；ShizukuProvider 已在 APK Manifest 中确认。
 - 未做真机验证（本机无设备）：需实机确认 Shizuku 启动/授权弹窗/`newProcess` 执行。
 
+## 0.3 增量：自定义音量（v1.0.2）
+
+- 新增 `core/VolumeStreams.java`（15 条音频流，含 AI助手/小爱同学、隐藏流）、`core/VolumeController.java`（目标值持久化 + 守护纠正 + root/Shizuku settings 兜底）；`Prefs` 增 `custom_volume_enabled` / `volume_targets`。
+- `MainActivity` 新增「自定义音量」卡片：每个流一个滑块，拖动即锁定；`EnforcerService` 在自定义模式下把所有流压回目标值（与全静音互斥）；`Recovery` 恢复时清除锁定。
+- 修复服务生命周期：自定义模式或静音模式任一激活时守护服务存活（`isActive()`）。
+- 构建：`BUILD SUCCESSFUL`，签名指纹未变；未做真机验证。
+
 ## 1. 构建环境（本机实测）
 
 | 项 | 值 |
@@ -73,8 +80,8 @@ JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-17.0.21.9-hotspot" \
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `dist/SoundKiller-v1.0.0-release.apk` | 713,279 B | `184741c0c52a3d02034ba76651e281811bb45d3e23e2336ac26ca64781bd4ed5` |
-| `dist/SoundKiller-v1.0.0-debug.apk` | 941,819 B | `e8b290b51bd026174fed91978e2f70bfaaae4a3e87b84ce8c4685ec8b1f16ee9` |
+| `dist/SoundKiller-v1.0.0-release.apk` | 717,811 B | `88cd0e7cde2cd98183fe089dda3dc6775ab971c4d3e31dfbc90b7ec943e04dfa` |
+| `dist/SoundKiller-v1.0.0-debug.apk` | 946,521 B | `81c08fca116104f76282289b86f66001cae6317d89859e27dd1cc6613a464ff5` |
 
 `dist/SHA256SUMS.txt` 同步生成；原始输出在 `app/build/outputs/apk/`。
 

@@ -55,6 +55,13 @@ public final class Prefs {
     public boolean rootProvisioned() { return sp.getBoolean("root_provisioned", false); }
     public void setRootProvisioned(boolean v) { sp.edit().putBoolean("root_provisioned", v).apply(); }
 
+    // ---------- 自定义音量 ----------
+    public boolean customVolumeEnabled() { return sp.getBoolean("custom_volume_enabled", false); }
+    public void setCustomVolumeEnabled(boolean v) { sp.edit().putBoolean("custom_volume_enabled", v).apply(); }
+
+    public String volumeTargets() { return sp.getString("volume_targets", ""); }
+    public void setVolumeTargets(String v) { sp.edit().putString("volume_targets", v).apply(); }
+
     // ---------- 原始状态快照 ----------
     public String snapVolumes() { return sp.getString("snap_volumes", null); }
     public void setSnapVolumes(String v) { sp.edit().putString("snap_volumes", v).apply(); }

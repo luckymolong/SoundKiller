@@ -63,6 +63,9 @@ public class EnforcerService extends Service {
 
     public static boolean isRunning() { return sRunning; }
 
+    /** 标准静音或自定义音量锁定，任一开启即需要守护服务存活。 */
+    private boolean isActive() { return prefs != null && (prefs.enabled() || prefs.customVolumeEnabled()); }
+
     public static void start(Context c) {
         Intent i = new Intent(c, EnforcerService.class);
         try {
@@ -102,11 +105,15 @@ public class EnforcerService extends Service {
     private final Runnable tickRunnable = new Runnable() {
         @Override public void run() {
             try {
-                if (!prefs.enabled() || Recovery.isRestoring()) {
+                if (!isActive() || Recovery.isRestoring()) {
                     stopSelf();
                     return;
                 }
-                if (am != null) {
+                if (prefs.customVolumeEnabled()) {
+                    // 自定义音量模式：把各流压回用户设定值（不再强制全静音）
+                    int changed = VolumeController.enforce(EnforcerService.this, prefs);
+                    if (changed > 0 && tick % 50 == 0) Logs.add("检测到音量被改动，已恢复自定义音量");
+                } else if (am != null) {
                     int changed = VolumeGuard.enforce(am);
                     if (changed > 0 && tick % 50 == 0) Logs.add("检测到音量被调大，已重新归零");
                 }
@@ -166,15 +173,17 @@ public class EnforcerService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         // 用户已经关闭总开关：任何遗留拉起（看门狗/闹钟/磁贴）都不允许把状态写回 true
-        if (!prefs.enabled()) {
+        if (!isActive()) {
             stopSelf();
             return START_NOT_STICKY;
         }
         startForegroundCompat();
-        if (am != null) {
+        if (prefs.customVolumeEnabled()) {
+            VolumeController.enforce(this, prefs);
+        } else if (am != null) {
             VolumeGuard.enforce(am);
-            RingerGuard.enforce(this, prefs);
         }
+        RingerGuard.enforce(this, prefs);
         if (tickHandler != null) {
             tickHandler.removeCallbacks(tickRunnable);
             tickHandler.post(tickRunnable);
@@ -185,7 +194,7 @@ public class EnforcerService extends Service {
 
     @Override public void onTaskRemoved(Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
-        if (prefs.enabled() && !Recovery.isRestoring()) scheduleRestart();
+        if (isActive() && !Recovery.isRestoring()) scheduleRestart();
     }
 
     @Override public void onDestroy() {
@@ -197,7 +206,7 @@ public class EnforcerService extends Service {
             try { wakeLock.release(); } catch (Throwable ignored) {}
         }
         try { rootExec.shutdownNow(); } catch (Throwable ignored) {}
-        if (prefs.enabled() && !Recovery.isRestoring()) {
+        if (isActive() && !Recovery.isRestoring()) {
             Logs.add("守护服务被杀，准备自动重启");
             scheduleRestart();
         }
@@ -210,7 +219,7 @@ public class EnforcerService extends Service {
 
     private void initialRootApply() {
         try {
-            if (!prefs.enabled() || Recovery.isRestoring()) return;
+            if (!isActive() || Recovery.isRestoring()) return;
             if (!Su.hasRoot()) return;
             RootOps.reapply(this, prefs);
             lastRootApply = System.currentTimeMillis();
@@ -297,7 +306,7 @@ public class EnforcerService extends Service {
     private void doRootWork() {
         if (!rootBusy.compareAndSet(false, true)) return;
         try {
-            if (!prefs.enabled() || Recovery.isRestoring()) return;
+            if (!isActive() || Recovery.isRestoring()) return;
             if (!Su.hasRoot()) return;
             int mode = prefs.effectiveMode(true);
             long now = System.currentTimeMillis();
