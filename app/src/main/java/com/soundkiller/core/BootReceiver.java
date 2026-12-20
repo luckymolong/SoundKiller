@@ -15,7 +15,8 @@ public class BootReceiver extends BroadcastReceiver {
                 || "android.intent.action.QUICKBOOT_POWERON".equals(action)
                 || "com.htc.intent.action.QUICKBOOT_POWERON".equals(action);
         if (boot && !p.bootStart()) return;
-        if (!p.enabled()) return;
+        // 全静音或自定义音量锁定任一开启，都需要守护服务存活
+        if (!p.enabled() && !p.customVolumeEnabled()) return;
         EnforcerService.start(app);
         // root 加固由服务的 initialRootApply 在后台线程完成
     }

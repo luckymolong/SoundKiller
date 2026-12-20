@@ -155,7 +155,11 @@ public final class RootOps {
         SettingsGuard.snapshot(c, p);
         StringBuilder sb = new StringBuilder();
         // 只写设备上真实存在的键：settings put 写错键名不报错，只会创建垃圾键
+        // 自定义音量模式下跳过 volume_* 键：这些键正是助手/无障碍/通话流的兜底通道，
+        // 写 0 会破坏用户设定的目标音量。
+        boolean custom = p.customVolumeEnabled();
         for (String k : SettingsGuard.existingSystemKeys(c)) {
+            if (custom && k.startsWith("volume_")) continue;
             sb.append(SETTINGS).append(" put system ").append(k).append(" 0\n");
         }
         for (String k : SettingsGuard.existingGlobalKeys(c)) {

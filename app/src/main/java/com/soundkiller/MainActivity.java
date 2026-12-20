@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     private Switch swKeepAwake;
     private Switch swBoot;
     private Switch swKillBt;
+    private Switch swCustom;
 
     private final Logs.Listener logListener = line -> ui.post(() -> appendLog(line));
 
@@ -255,7 +256,7 @@ public class MainActivity extends Activity {
         root.addView(optCard, cardLp());
 
         LinearLayout volCard = card("自定义音量（全部音频流）");
-        Switch swCustom = switchRow(volCard, "启用自定义音量锁定", "开启后守护服务会把各流音量保持在你设定的值，而不是全静音", prefs.customVolumeEnabled(), (b, c) -> {
+        swCustom = switchRow(volCard, "启用自定义音量锁定", "开启后守护服务会把各流音量保持在你设定的值，而不是全静音", prefs.customVolumeEnabled(), (b, c) -> {
             if (updatingUi) return;
             prefs.setCustomVolumeEnabled(c);
             if (c) {
@@ -453,6 +454,7 @@ public class MainActivity extends Activity {
         if (swKeepAwake != null) swKeepAwake.setChecked(prefs.keepAwake());
         if (swBoot != null) swBoot.setChecked(prefs.bootStart());
         if (swKillBt != null) swKillBt.setChecked(prefs.killBt());
+        if (swCustom != null) swCustom.setChecked(prefs.customVolumeEnabled());
         updatingUi = false;
     }
 
@@ -552,6 +554,9 @@ public class MainActivity extends Activity {
 
     private void onMaster(boolean on) {
         if (on) {
+            // 与自定义音量互斥：开全静音时清掉自定义音量锁定，避免守护循环仍走自定义分支
+            prefs.setCustomVolumeEnabled(false);
+            VolumeController.restoreAll(this, prefs);
             prefs.setEnabled(true);
             requestNotifPermission();
             EnforcerService.start(this);

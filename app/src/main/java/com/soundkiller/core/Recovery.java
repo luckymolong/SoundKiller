@@ -21,6 +21,10 @@ public final class Recovery {
         boolean ok = true;
         try {
             p.setEnabled(false);
+            // 自定义音量与全静音互斥：恢复时必须一并关闭，并清除已锁定的目标值，
+            // 否则下次开机/重启守护会把音量又锁回旧值，且界面开关状态不一致。
+            p.setCustomVolumeEnabled(false);
+            VolumeController.restoreAll(c, p);
             EnforcerService.cancelRestart(c);
             EnforcerService.stop(c);
             sleep(500);

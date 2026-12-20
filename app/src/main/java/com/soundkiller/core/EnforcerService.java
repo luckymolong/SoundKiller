@@ -117,8 +117,11 @@ public class EnforcerService extends Service {
                     int changed = VolumeGuard.enforce(am);
                     if (changed > 0 && tick % 50 == 0) Logs.add("检测到音量被调大，已重新归零");
                 }
-                if (tick % 10 == 0) RingerGuard.enforce(EnforcerService.this, prefs);
-                if (tick % 10 == 0) SettingsGuard.applyApp(EnforcerService.this, prefs);
+                // 自定义音量模式：不执行全静音的铃声/勿扰/settings 写零，避免与用户设定的目标音量冲突
+                if (!prefs.customVolumeEnabled()) {
+                    if (tick % 10 == 0) RingerGuard.enforce(EnforcerService.this, prefs);
+                    if (tick % 10 == 0) SettingsGuard.applyApp(EnforcerService.this, prefs);
+                }
                 long now = System.currentTimeMillis();
                 if (now - lastHeartbeat > 5000) { lastHeartbeat = now; writeHeartbeat(); }
                 if (tick % 25 == 0) requestRootWork();
@@ -178,12 +181,13 @@ public class EnforcerService extends Service {
             return START_NOT_STICKY;
         }
         startForegroundCompat();
-        if (prefs.customVolumeEnabled()) {
+        boolean custom = prefs.customVolumeEnabled();
+        if (custom) {
             VolumeController.enforce(this, prefs);
         } else if (am != null) {
             VolumeGuard.enforce(am);
         }
-        RingerGuard.enforce(this, prefs);
+        if (!custom) RingerGuard.enforce(this, prefs);
         if (tickHandler != null) {
             tickHandler.removeCallbacks(tickRunnable);
             tickHandler.post(tickRunnable);

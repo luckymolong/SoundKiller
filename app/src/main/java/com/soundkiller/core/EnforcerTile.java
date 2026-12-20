@@ -20,6 +20,9 @@ public class EnforcerTile extends TileService {
             p.setEnabled(false);
             Recovery.restoreAllAsync(getApplicationContext(), p);
         } else {
+            // 与自定义音量互斥：开全静音时清掉自定义音量锁定与已设目标
+            p.setCustomVolumeEnabled(false);
+            com.soundkiller.core.VolumeController.restoreAll(this, p);
             p.setEnabled(true);
             EnforcerService.start(this);
             final Context app = getApplicationContext();
