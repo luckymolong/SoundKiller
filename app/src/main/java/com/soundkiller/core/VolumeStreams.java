@@ -61,7 +61,11 @@ public final class VolumeStreams {
 
     public static int maxOf(AudioManager am, int id) {
         if (am == null) return 15;
-        try { return am.getStreamMaxVolume(id); } catch (Throwable t) { return 15; }
+        try {
+            int m = am.getStreamMaxVolume(id);
+            // 部分机型对非法/隐藏流返回 0 或负数而非抛异常，SeekBar.setMax(0) 会导致滑块完全拖不动。
+            return m > 0 ? m : 15;
+        } catch (Throwable t) { return 15; }
     }
 
     /** 安全读取当前音量：非法/隐藏流（FM/厂商扩展流）会抛 IllegalArgumentException，这里兜底为 0。 */

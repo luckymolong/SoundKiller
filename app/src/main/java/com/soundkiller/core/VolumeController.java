@@ -62,8 +62,12 @@ public final class VolumeController {
         int max = VolumeStreams.maxOf(am, stream);
         int v = Math.max(0, Math.min(max, target));
         try {
+            // 关键：绝不能在 setStreamVolume 之后调用 ADJUST_UNMUTE。
+            // 部分 ROM 把 index=0 视为静音，unmute 会把音量弹回最大值（"拖到最低又蹦到最高"），
+            // 且 unmute 触发的广播会再次进入 enforce，形成 0↔max 死循环。
+            // 直接设定绝对 index 即可，不需要也不应该动 mute 标志。
             am.setStreamVolume(stream, v, 0);
-            int actual = am.getStreamVolume(stream);
+            int actual = VolumeStreams.volumeOf(am, stream);
             if (actual != v) {
                 VolumeStreams.Stream def = VolumeStreams.find(stream);
                 if (def != null && def.settingsKey != null) {
@@ -72,7 +76,6 @@ public final class VolumeController {
                     else ShizukuBridge.exec(cmd);
                 }
             }
-            try { am.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0); } catch (Throwable ignored) {}
         } catch (Throwable t) {
             Logs.add("设置音量失败 stream=" + stream + " -> " + t);
         }
@@ -91,14 +94,12 @@ public final class VolumeController {
             try {
                 int max = VolumeStreams.maxOf(am, stream);
                 int v = Math.max(0, Math.min(max, target));
-                if (am.getStreamVolume(stream) != v) {
+                if (VolumeStreams.volumeOf(am, stream) != v) {
                     am.setStreamVolume(stream, v, 0);
-                    if (am.getStreamVolume(stream) == v) changed++;
+                    if (VolumeStreams.volumeOf(am, stream) == v) changed++;
                 }
-                if (am.isStreamMute(stream)) {
-                    am.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0);
-                    changed++;
-                }
+                // 不再做 ADJUST_UNMUTE：它会把设为 0 的流弹回最大值，且触发广播形成死循环。
+                // 用户设定的绝对 index 就是目标，静音与否由该 index 决定，无需干预 mute 标志。
             } catch (Throwable ignored) {}
         }
         return changed;

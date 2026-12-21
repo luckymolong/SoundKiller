@@ -20,9 +20,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -417,28 +420,75 @@ public class MainActivity extends Activity {
 
     private void addVolumeRow(final Activity ctx, LinearLayout parent, final VolumeStreams.Stream stream) {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        int max = VolumeStreams.maxOf(am, stream.id);
+        final int max = VolumeStreams.maxOf(am, stream.id);
         int cur = VolumeStreams.volumeOf(am, stream.id);
         Integer target = VolumeController.targets(prefs).get(stream.id);
-        int value = target != null ? Math.min(target, max) : cur;
+        final int value = target != null ? Math.max(0, Math.min(target, max)) : Math.max(0, Math.min(cur, max));
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, dp(8), 0, dp(4));
         TextView label = text(stream.label + (stream.canControl ? "" : "（部分机型不可用）"), 13, TEXT, false);
         row.addView(label);
-        android.widget.SeekBar sb = new android.widget.SeekBar(this);
+
+        // 滑块 + 数字输入框 + 锁定按钮（同一行）
+        LinearLayout ctrl = new LinearLayout(this);
+        ctrl.setOrientation(LinearLayout.HORIZONTAL);
+        ctrl.setGravity(Gravity.CENTER_VERTICAL);
+        final android.widget.SeekBar sb = new android.widget.SeekBar(this);
         sb.setMax(max);
         sb.setProgress(value);
+        ctrl.addView(sb, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(value));
+        input.setTextSize(13);
+        input.setTextColor(TEXT);
+        input.setGravity(Gravity.CENTER);
+        input.setSelectAllOnFocus(true);
+        input.setBackgroundTintList(ColorStateList.valueOf(CARD2));
+        input.setPadding(dp(8), dp(6), dp(8), dp(6));
+        ctrl.addView(input, new LinearLayout.LayoutParams(dp(56), LinearLayout.LayoutParams.WRAP_CONTENT));
+
         final TextView val = text("当前 " + value + " / " + max, 11, MUTED, false);
+        final Runnable commit = () -> {
+            int v;
+            try {
+                v = Integer.parseInt(input.getText().toString().trim());
+            } catch (Throwable t) {
+                input.setText(String.valueOf(sb.getProgress()));
+                toast("请输入 0 ~ " + max + " 的数字");
+                return;
+            }
+            v = Math.max(0, Math.min(max, v));
+            input.setText(String.valueOf(v));
+            sb.setProgress(v);
+            VolumeController.setTarget(ctx, stream.id, v);
+            val.setText("已锁定 " + v + " / " + max);
+        };
+
+        Button lockBtn = smallButton("锁定", v -> commit.run());
+        ctrl.addView(lockBtn);
+        row.addView(ctrl);
+
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            commit.run();
+            return true;
+        });
+
         row.addView(val);
         sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser) val.setText("设为 " + progress + " / " + seekBar.getMax());
+                if (fromUser) {
+                    input.setText(String.valueOf(progress));
+                    val.setText("设为 " + progress + " / " + seekBar.getMax());
+                }
             }
             @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
                 int v = seekBar.getProgress();
+                input.setText(String.valueOf(v));
                 VolumeController.setTarget(ctx, stream.id, v);
                 val.setText("已锁定 " + v + " / " + seekBar.getMax());
                 toast(stream.label + " → " + v);
