@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
@@ -149,8 +150,28 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ UI 构建
 
+    /**
+     * 稳定的页面滚动容器：只有输入框(EditText)获得焦点时才允许页面自动滚动到可见，
+     * 其余子 View（日志区、滑块、开关、按钮）抢焦点时一律忽略，避免页面滚动位置乱跳。
+     * 典型触发：日志区 fullScroll 抢焦点 → 外层页面被系统自动滚到日志区。
+     */
+    private static class StableScrollView extends ScrollView {
+        StableScrollView(Context c) { super(c); }
+        @Override public void requestChildFocus(View child, View focused) {
+            if (focused instanceof EditText) super.requestChildFocus(child, focused);
+            // 其它焦点一律不触发页面滚动
+        }
+        @Override protected int computeScrollDeltaToGetChildRectOnScreen(Rect rect) {
+            // 系统因“让子 View 可见”计算的自动滚动量：仅输入框给真实值，其余返回 0，
+            // 防止日志区 logView 可聚焦(setTextIsSelectable)时把页面滚走。
+            View focus = findFocus();
+            if (focus instanceof EditText) return super.computeScrollDeltaToGetChildRectOnScreen(rect);
+            return 0;
+        }
+    }
+
     private View buildUi() {
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll = new StableScrollView(this);
         scroll.setBackgroundColor(BG);
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
@@ -902,13 +923,24 @@ public class MainActivity extends Activity {
         logView.append(line);
         logView.append("\n");
         if (logView.length() > 60000) logView.setText(Logs.dump());
-        if (logScroll != null) logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+        // 用 scrollTo 而非 fullScroll：fullScroll 会 requestFocus，焦点传播到外层页面
+        // 会让整个页面自动滚到日志区（用户看到的“界面乱跳”）。scrollTo 不碰焦点。
+        scrollLogToBottom();
+    }
+
+    /** 仅滚动日志区自身到底部，不请求焦点、不影响外层页面滚动位置。 */
+    private void scrollLogToBottom() {
+        if (logScroll == null || logView == null) return;
+        try {
+            int target = Math.max(0, logView.getHeight() - logScroll.getHeight());
+            logScroll.scrollTo(0, target);
+        } catch (Throwable ignored) {}
     }
 
     private void setLogText(String text) {
         if (logView == null) return;
         logView.setText(text == null ? "" : text);
-        if (logScroll != null) logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+        logScroll.post(this::scrollLogToBottom);
     }
 
     private void toast(String msg) {
